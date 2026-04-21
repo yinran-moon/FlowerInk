@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowerInk 花墨 - 小说趋势洞察与智能创作</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=LXGW+WenKai:wght@300;400;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"LXGW WenKai"', 'Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        peony:   { 50:'#fdf4f8', 100:'#fce8f1', 200:'#f9d0e3', 300:'#f4a8cb', 400:'#ec75a8', 500:'#d4607a', 600:'#c2445e', 700:'#a3354b', 800:'#872e40', 900:'#732939' },
+                        orchid:  { 50:'#f5f3f9', 100:'#ebe6f3', 200:'#d5cbe7', 300:'#b9a6d5', 400:'#9a7fbf', 500:'#8b6cad', 600:'#725494', 700:'#5e4479', 800:'#4e3a63', 900:'#423253' },
+                        ink:     { 50:'#f7f5f2', 100:'#efe9e1', 200:'#ddd3c5', 300:'#c4b39e', 400:'#a89178', 500:'#8a7560', 600:'#6e5c4a', 700:'#5c4a3a', 800:'#4a3c30', 900:'#3d3128' },
+                        tomato:  { 50:'#fef5f2', 100:'#fee9e4', 200:'#fdd5ca', 300:'#fab6a4', 400:'#f58b70', 500:'#e74c3c', 600:'#d63031', 700:'#b52525', 800:'#962323', 900:'#7c2323' },
+                        leaf:    { 50:'#f2f8f4', 100:'#e0f0e5', 200:'#c2e1cc', 300:'#96cba7', 400:'#6aae80', 500:'#6a9e78', 600:'#3f7d52', 700:'#336543', 800:'#2b5138', 900:'#25432f' },
+                        surface: { 50:'#fdf8f4', 100:'#f8f0e8', 200:'#efe5d8', 300:'#ddd3c5', 400:'#a89178', 500:'#8a7560', 600:'#6e5c4a', 700:'#4a3c30', 800:'#3d3128', 900:'#2a211a', 950:'#1a1410' },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        body { background: linear-gradient(160deg, #fdf8f4 0%, #f8f0f5 40%, #f4f1f8 70%, #f5f0e8 100%); background-attachment: fixed; position: relative; }
+        body::before { content: ''; position: fixed; top: -60px; right: -60px; width: 320px; height: 320px; background: radial-gradient(circle, rgba(212,96,122,.08) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+        body::after { content: ''; position: fixed; bottom: -80px; left: -40px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(139,108,173,.06) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(.4,0,.2,1); } @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-up { animation: fadeUp 0.5s cubic-bezier(.4,0,.2,1) both; } @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .writing-output { line-height: 2.2; font-size: 1.05rem; letter-spacing: 0.02em; }
+        .writing-output p { text-indent: 2em; margin: 0.5em 0; }
+        .writing-output .chapter-title { text-indent: 0; font-size: 1.25rem; font-weight: 700; color: #3d3128; margin: 1.5em 0 0.8em; padding-bottom: 0.4em; border-bottom: 1px solid rgba(221,211,197,.35); }
+        .writing-output .chapter-title:first-child { margin-top: 0; }
+        .writing-output .scene-break { text-align: center; color: #c4b39e; margin: 1.2em 0; letter-spacing: 0.5em; text-indent: 0; }
+        .tag-pill { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; line-height: 1.6; }
+        .card { background: rgba(255,255,255,.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(221,211,197,.4); border-radius: 1.25rem; box-shadow: 0 1px 3px rgba(92,74,58,.04), 0 8px 20px -6px rgba(92,74,58,.06); transition: box-shadow .3s, transform .3s; }
+        .card:hover { box-shadow: 0 4px 8px rgba(92,74,58,.06), 0 16px 32px -8px rgba(92,74,58,.1); }
+        .stat-card { background: rgba(255,255,255,.9); border: 1px solid rgba(221,211,197,.35); border-radius: 1rem; position: relative; overflow: hidden; }
+        .section-title { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #a89178; }
+        .btn-flower { color: white; font-weight: 600; font-size: 0.875rem; padding: 0.625rem 1.25rem; border-radius: 0.875rem; transition: all 0.25s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-flower:hover { transform: translateY(-1px); } .btn-flower:disabled { background: #ddd3c5 !important; box-shadow: none !important; transform: none; cursor: not-allowed; }
+        .btn-ghost { background: rgba(255,255,255,.85); border: 1px solid rgba(221,211,197,.5); color: #5c4a3a; font-weight: 500; font-size: 0.875rem; padding: 0.625rem 1.25rem; border-radius: 0.875rem; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-ghost:hover { background: white; box-shadow: 0 2px 8px rgba(92,74,58,.08); } .btn-ghost:disabled { opacity: 0.5; cursor: not-allowed; }
+        .input-field { width: 100%; border: 1px solid rgba(221,211,197,.5); border-radius: 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; background: rgba(255,255,255,.9); transition: all 0.2s; font-family: inherit; }
+        .input-field:focus { outline: none; border-color: #d4607a; box-shadow: 0 0 0 3px rgba(212,96,122,.1); }
+        .select-field { border: 1px solid rgba(221,211,197,.5); border-radius: 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; background: rgba(255,255,255,.9); transition: all 0.2s; cursor: pointer; font-family: inherit; }
+        .select-field:focus { outline: none; border-color: #d4607a; box-shadow: 0 0 0 3px rgba(212,96,122,.1); }
+        ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: #ddd3c5; border-radius: 10px; } ::-webkit-scrollbar-thumb:hover { background: #c4b39e; }
+        .rank-badge { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; flex-shrink: 0; }
+        .rank-gold { background: linear-gradient(135deg, #d4a04a, #c4883a); color: white; } .rank-silver { background: linear-gradient(135deg, #a89178, #8a7560); color: white; }
+        .rank-bronze { background: linear-gradient(135deg, #b5784a, #96613a); color: white; } .rank-normal { background: rgba(221,211,197,.3); color: #a89178; }
+        .theme-transition { transition: background .5s ease, border-color .5s ease, box-shadow .5s ease; }
+        .skeleton { background: linear-gradient(90deg, rgba(221,211,197,.3) 25%, rgba(221,211,197,.5) 50%, rgba(221,211,197,.3) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 0.75rem; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        input[type=range] { -webkit-appearance: none; height: 6px; border-radius: 3px; background: #efe5d8; outline: none; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #5c4a3a, #4a3c30); cursor: pointer; box-shadow: 0 1px 4px rgba(92,74,58,.3); }
+    </style>
+</head>
+<body class="text-ink-800 font-sans min-h-screen relative" x-data="app()" x-cloak>
+
+<nav class="sticky top-0 z-50 theme-transition" style="backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-bottom:1px solid rgba(221,211,197,.35);" :style="'background:'+(currentTab==='trends'?pt.navBg:'rgba(253,248,244,.78)')">
+    <div class="max-w-6xl mx-auto px-6"><div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#d4607a,#c2445e);box-shadow:0 2px 10px rgba(212,96,122,.3);"><svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3C12 3 8 7 8 11c0 2.2 1.8 4 4 4s4-1.8 4-4c0-4-4-8-4-8z" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 15v6M9 18h6" stroke-linecap="round"/><circle cx="12" cy="10" r="1.5" fill="white" stroke="none"/></svg></div>
+            <div><span class="text-lg font-bold tracking-tight" style="background:linear-gradient(135deg,#d4607a,#a3354b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">花墨</span><span class="text-[10px] text-ink-400 ml-1 font-normal tracking-wider">FlowerInk</span></div>
+        </div>
+        <div class="flex rounded-xl p-1 gap-0.5" style="background:rgba(221,211,197,.2);"><template x-for="tab in tabs" :key="tab.key"><button @click="currentTab=tab.key" :class="currentTab===tab.key?'bg-white/90 shadow-sm text-ink-800':'text-ink-400 hover:text-ink-600'" class="px-5 py-2 rounded-lg text-sm font-semibold transition-all duration-200" x-text="tab.label"></button></template></div>
+        <div class="text-xs text-ink-300 italic hidden sm:block">以花为墨，书写万千故事</div>
+    </div></div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-6 py-10 relative z-10">
+
+<!-- ==================== 趋势分析页 ==================== -->
+<div x-show="currentTab==='trends'" x-transition class="fade-in">
+    <div class="flex items-end justify-between mb-8">
+        <div><h1 class="text-3xl font-bold tracking-tight text-ink-800" x-text="pt.pageTitle"></h1><p class="mt-1.5 text-sm" :style="'color:'+pt.subtitleColor" x-text="pt.pageSubtitle"></p></div>
+        <div class="flex gap-2 items-center">
+            <select x-model="trendSource" @change="trendRankType=currentRankTypes[0]?.key||'all';fetchTrends()" class="select-field"><template x-for="s in sources" :key="s.key"><option :value="s.key" x-text="s.name"></option></template></select>
+            <select x-model="trendRankType" @change="fetchTrends()" class="select-field"><template x-for="rt in currentRankTypes" :key="rt.key"><option :value="rt.key" x-text="rt.label"></option></template></select>
+            <button @click="fetchTrends()" :disabled="trendLoading" class="btn-flower" :style="'background:'+pt.btnBg+';box-shadow:0 2px 10px '+pt.btnShadow"><svg x-show="trendLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="trendLoading?'分析中...':'刷新分析'"></span></button>
+            <button @click="fetchCompare()" :disabled="compareLoading" class="btn-ghost"><svg x-show="compareLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="compareLoading?'对比中...':'跨平台对比'"></span></button>
+        </div>
+    </div>
+
+    <!-- 演示数据横幅 -->
+    <div x-show="isDemo" class="mb-6 rounded-xl px-5 py-3 text-sm font-medium flex items-center gap-2 fade-in" style="background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(251,191,36,.08));border:1px solid rgba(245,158,11,.25);color:#92400e;">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
+        当前为演示数据 — 实际爬取失败或网络不通，显示的是内置示例数据
+    </div>
+
+    <!-- 骨架屏 -->
+    <div x-show="trendLoading && !trendData.analysis" class="space-y-6 mb-10">
+        <div class="grid grid-cols-3 gap-4"><div class="skeleton h-24"></div><div class="skeleton h-24"></div><div class="skeleton h-24"></div></div>
+        <div class="skeleton h-40"></div>
+        <div class="grid grid-cols-2 gap-5"><div class="skeleton h-72"></div><div class="skeleton h-72"></div></div>
+    </div>
+
+    <div x-show="trendData.analysis" class="mb-10">
+        <div class="grid grid-cols-2 gap-4 mb-8">
+            <div class="stat-card p-5"><div :style="'position:absolute;top:0;left:0;right:0;height:3px;border-radius:1rem 1rem 0 0;background:'+pt.statGrad1"></div><div class="section-title mb-2">上榜作品</div><div class="text-3xl font-bold text-ink-800" x-text="trendData.analysis?.total_books||0"></div></div>
+            <div class="stat-card p-5"><div :style="'position:absolute;top:0;left:0;right:0;height:3px;border-radius:1rem 1rem 0 0;background:'+pt.statGrad2"></div><div class="section-title mb-2">涉及类型</div><div class="text-3xl font-bold text-ink-800" x-text="trendData.analysis?.category_distribution?.length||0"></div></div>
+        </div>
+
+        <!-- 趋势洞察 -->
+        <div x-show="trendData.analysis?.insights?.length||aiInsightText" class="card p-6 mb-8 theme-transition" :style="'background:'+pt.insightBg">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold flex items-center gap-2 text-sm" :style="'color:'+pt.primary"><span class="w-6 h-6 rounded-lg flex items-center justify-center" :style="'background:'+pt.accent"><svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg></span><span x-text="pt.insightTitle"></span></h3>
+                <button @click="fetchAiInsight()" :disabled="aiInsightLoading" class="btn-ghost text-xs py-1.5 px-3"><svg x-show="aiInsightLoading" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="aiInsightLoading?'分析中...':'AI 深度分析'"></span></button>
+            </div>
+            <div x-show="!aiInsightText" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2"><template x-for="insight in trendData.analysis?.insights||[]" :key="insight"><div class="flex items-start gap-2.5 text-sm leading-relaxed py-1" :style="'color:'+pt.textMuted"><span class="mt-0.5 text-xs" :style="'color:'+pt.accent">●</span><span x-text="insight"></span></div></template></div>
+            <div x-show="aiInsightText" class="text-sm leading-relaxed whitespace-pre-wrap" :style="'color:'+pt.textMuted" x-text="aiInsightText"></div>
+        </div>
+
+        <!-- 灵感按钮 -->
+        <div class="mb-8 flex items-center gap-3">
+            <button @click="generateIdea('single')" :disabled="ideaLoading" class="btn-flower" :style="'background:'+pt.ideaBtnBg+';box-shadow:0 2px 12px '+pt.ideaBtnShadow" :class="ideaLoading?'opacity-50 cursor-not-allowed':''"><svg x-show="ideaLoading&&ideaMode==='single'" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><svg x-show="!ideaLoading||ideaMode!=='single'" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg><span x-text="ideaLoading&&ideaMode==='single'?'灵感生成中...':'趋势灵感生成'"></span></button>
+            <button @click="generateIdea('cross')" :disabled="ideaLoading" class="btn-flower" style="background:linear-gradient(135deg,#8b6cad,#725494);box-shadow:0 2px 12px rgba(139,108,173,.3);" :class="ideaLoading?'opacity-50 cursor-not-allowed':''"><svg x-show="ideaLoading&&ideaMode==='cross'" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="ideaLoading&&ideaMode==='cross'?'综合分析中...':'跨平台综合灵感'"></span></button>
+        </div>
+
+        <!-- 灵感卡片 -->
+        <div x-show="ideas.length>0" class="mb-10 fade-up"><div class="flex items-center justify-between mb-5"><h2 class="text-lg font-bold text-ink-800 flex items-center gap-2"><span class="w-6 h-6 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#8b6cad,#725494);"><svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg></span>AI 创作灵感</h2><button @click="ideas=[]" class="text-ink-400 hover:text-ink-600 text-xs font-medium">清除</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5"><template x-for="(idea,iIdx) in ideas" :key="iIdx"><div class="card p-5 relative group hover:-translate-y-1 transition-transform duration-200"><div class="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold" :style="'background:'+pt.badgeBg+';color:'+pt.accent" x-text="iIdx+1"></div><div class="mb-3"><div class="font-bold text-ink-800 mb-1.5" x-text="idea.title||'灵感方案'"></div><div class="flex flex-wrap gap-1.5"><span class="tag-pill bg-orchid-50 text-orchid-700 border border-orchid-200" x-text="idea.genre"></span><span class="tag-pill bg-peony-50 text-peony-600 border border-peony-200" x-text="idea.style"></span></div></div><div x-show="idea.tags" class="flex flex-wrap gap-1 mb-3"><template x-for="tag in (idea.tags||'').split(/[,，]/).filter(t=>t.trim())" :key="tag"><span class="tag-pill bg-surface-50 text-ink-500 border border-surface-200" x-text="tag.trim()"></span></template></div><div class="space-y-1.5 text-sm text-ink-500 mb-4 leading-relaxed"><div x-show="idea.protagonist"><span class="font-semibold text-ink-700">人设</span> <span x-text="idea.protagonist"></span></div><div x-show="idea.world_setting"><span class="font-semibold text-ink-700">背景</span> <span x-text="idea.world_setting"></span></div><div x-show="idea.key_plots"><span class="font-semibold text-ink-700">核心梗</span> <span x-text="idea.key_plots"></span></div><div x-show="idea.outline" class="pt-2 border-t border-surface-200"><span class="font-semibold text-ink-700">梗概</span> <span x-text="idea.outline"></span></div></div><button @click="useIdeaToWrite(idea)" class="btn-flower w-full justify-center text-xs py-2" :style="'background:'+pt.btnBg+';box-shadow:0 2px 8px '+pt.btnShadow"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>用这个灵感去写</button></div></template></div></div>
+
+        <!-- 灵感加载 -->
+        <div x-show="ideaLoading" class="mb-10 card p-10 text-center fade-in" :style="'background:'+pt.loadingBg"><div class="animate-pulse text-4xl mb-3">&#9997;&#65039;</div><div class="font-semibold text-sm" :style="'color:'+pt.accent">AI 正在根据趋势数据构思创意方案...</div><div x-show="ideaRawText" class="mt-4 text-left bg-white/70 rounded-xl p-4 text-xs text-ink-400 max-h-40 overflow-y-auto font-mono" x-text="ideaRawText"></div></div>
+
+        <!-- AI 智能分析按钮 -->
+        <div class="mb-4 flex items-center gap-3">
+            <button @click="fetchAiFeatures()" :disabled="aiFeatureLoading||trendLoading" class="btn-flower text-xs py-2 px-4" style="background:linear-gradient(135deg,#e67e22,#d35400);box-shadow:0 2px 12px rgba(230,126,34,.3);" :class="(aiFeatureLoading||trendLoading)?'opacity-50 cursor-not-allowed':''">
+                <svg x-show="aiFeatureLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                <svg x-show="!aiFeatureLoading" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span x-text="aiFeatureLoading?'AI 分析中（约10-20秒）...':'AI 智能补全分析 TOP10'"></span>
+            </button>
+        </div>
+
+        <!-- 图表 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full" :style="'background:'+pt.accent"></span> 类型分布</h3><canvas id="categoryChart" height="260"></canvas></div>
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full" :style="'background:'+pt.primary"></span> <span x-text="'热门标签 TOP'+(trendData.analysis?.hot_tags?.slice(0,10).length||0)"></span></h3><canvas id="tagChart" height="260"></canvas></div>
+        </div>
+        <div x-show="trendData.analysis?.hot_tropes?.length||trendData.analysis?.hot_protagonists?.length" class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6 fade-in">
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-orchid-500"></span> <span x-text="'流行套路 / 梗 TOP'+(trendData.analysis?.hot_tropes?.length||0)"></span></h3><div x-show="trendData.analysis?.hot_tropes?.length"><canvas id="tropeChart" height="260"></canvas></div><div x-show="!trendData.analysis?.hot_tropes?.length" class="text-center text-ink-300 py-12 text-sm">暂无数据</div></div>
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-tomato-500"></span> <span x-text="'热门人设 TOP'+(trendData.analysis?.hot_protagonists?.length||0)"></span></h3><div x-show="trendData.analysis?.hot_protagonists?.length"><canvas id="protagonistChart" height="260"></canvas></div><div x-show="!trendData.analysis?.hot_protagonists?.length" class="text-center text-ink-300 py-12 text-sm">暂无数据</div></div>
+        </div>
+        <div x-show="trendData.analysis?.hot_plots?.length||trendData.analysis?.hot_moods?.length" class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6 fade-in">
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-leaf-500"></span> <span x-text="'热门剧情要素 TOP'+(trendData.analysis?.hot_plots?.length||0)"></span></h3><div class="flex flex-wrap gap-2"><template x-for="p in (trendData.analysis?.hot_plots||[])" :key="p.name"><button @click="importTagToRecommendation(p.name)" class="inline-flex items-center gap-1.5 bg-leaf-50 text-leaf-700 border border-leaf-200 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-leaf-100 hover:shadow-sm transition-all cursor-pointer" title="点击导入到推荐偏好"><span x-text="p.name"></span><span class="text-leaf-400 text-xs" x-text="p.count+'部'"></span></button></template></div></div>
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-peony-400"></span> <span x-text="'氛围风格 TOP'+(trendData.analysis?.hot_moods?.length||0)"></span></h3><div class="flex flex-wrap gap-2"><template x-for="m in (trendData.analysis?.hot_moods||[])" :key="m.name"><button @click="importTagToRecommendation(m.name)" class="inline-flex items-center gap-1.5 bg-peony-50 text-peony-700 border border-peony-200 rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-peony-100 hover:shadow-sm transition-all cursor-pointer" title="点击导入到推荐偏好"><span x-text="m.name"></span><span class="text-peony-400 text-xs" x-text="m.count+'部'"></span></button></template></div></div>
+        </div>
+
+        <!-- ========== 晋江深度分析三层展示 ========== -->
+        <template x-if="jjDeep">
+        <div class="fade-in">
+
+        <!-- 第一层：全站概览统计补充 -->
+        <div x-show="Object.keys(jjDeep.major_breakdown||{}).length" class="mb-6">
+            <h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full" :style="'background:'+pt.accent"></span> 大类热度分布</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <template x-for="[major,info] in Object.entries(jjDeep.major_breakdown||{})" :key="major">
+                    <button @click="expandedMajor===major?expandedMajor=null:expandedMajor=major"
+                        class="card p-4 text-center cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md"
+                        :class="expandedMajor===major?'ring-2 ring-offset-1':''" :style="expandedMajor===major?'ring-color:'+pt.accent:''">
+                        <div class="text-2xl font-bold text-ink-800" x-text="info.count"></div>
+                        <div class="text-xs text-ink-500 mt-1" x-text="major"></div>
+                        <div class="text-xs mt-1" :style="'color:'+pt.accent" x-text="(info.count/(jjDeep.total_raw||1)*100).toFixed(0)+'%'"></div>
+                    </button>
+                </template>
+            </div>
+        </div>
+
+        <!-- 第二层：各大类深入分析 -->
+        <div x-show="expandedMajor && jjDeep.major_breakdown?.[expandedMajor]" class="mb-6 fade-in">
+            <div class="card p-6">
+                <h3 class="font-bold text-ink-700 mb-4 flex items-center gap-2">
+                    <span class="w-2 h-5 rounded-full" :style="'background:'+pt.accent"></span>
+                    <span x-text="expandedMajor+' · 深入分析'"></span>
+                    <span class="text-xs text-ink-400 font-normal" x-text="'（'+((jjDeep.major_breakdown||{})[expandedMajor]?.count||0)+'部作品）'"></span>
+                    <button @click="expandedMajor=null" class="ml-auto text-ink-400 hover:text-ink-600 text-xs">收起</button>
+                </h3>
+
+                <!-- 小类分布 -->
+                <div class="mb-5">
+                    <div class="text-xs font-semibold text-ink-500 mb-2">频道/小类分布</div>
+                    <div class="flex flex-wrap gap-2">
+                        <template x-for="sub in ((jjDeep.major_breakdown||{})[expandedMajor]?.subcategories||[])" :key="sub.name">
+                            <span class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium border transition-all"
+                                :style="'background:'+pt.accent+'11;color:'+pt.primary+';border-color:'+pt.accent+'33'">
+                                <span x-text="sub.name"></span>
+                                <span class="text-xs opacity-60" x-text="sub.count+'部'"></span>
+                            </span>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- 该大类的标签/梗/人设 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <div class="text-xs font-semibold text-ink-500 mb-2">热门标签</div>
+                        <div class="space-y-1">
+                            <template x-for="(t,i) in ((jjDeep.major_breakdown||{})[expandedMajor]?.analysis?.hot_tags||[]).slice(0,5)" :key="t.name">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <span class="w-5 text-right text-xs font-bold" :style="'color:'+pt.accent" x-text="i+1"></span>
+                                    <span class="flex-1 text-ink-700" x-text="t.name"></span>
+                                    <span class="text-xs text-ink-400" x-text="t.count+'部'"></span>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-ink-500 mb-2">流行套路/梗</div>
+                        <div class="space-y-1">
+                            <template x-for="(t,i) in ((jjDeep.major_breakdown||{})[expandedMajor]?.analysis?.hot_tropes||[]).slice(0,5)" :key="t.name">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <span class="w-5 text-right text-xs font-bold" :style="'color:'+pt.accent" x-text="i+1"></span>
+                                    <span class="flex-1 text-ink-700" x-text="t.name"></span>
+                                    <span class="text-xs text-ink-400" x-text="t.count+'部'"></span>
+                                </div>
+                            </template>
+                            <div x-show="!((jjDeep.major_breakdown||{})[expandedMajor]?.analysis?.hot_tropes||[]).length" class="text-xs text-ink-300">暂无数据</div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-ink-500 mb-2">热门人设</div>
+                        <div class="space-y-1">
+                            <template x-for="(t,i) in ((jjDeep.major_breakdown||{})[expandedMajor]?.analysis?.hot_protagonists||[]).slice(0,5)" :key="t.name">
+                                <div class="flex items-center gap-2 text-sm">
+                                    <span class="w-5 text-right text-xs font-bold" :style="'color:'+pt.accent" x-text="i+1"></span>
+                                    <span class="flex-1 text-ink-700" x-text="t.name"></span>
+                                    <span class="text-xs text-ink-400" x-text="t.count+'部'"></span>
+                                </div>
+                            </template>
+                            <div x-show="!((jjDeep.major_breakdown||{})[expandedMajor]?.analysis?.hot_protagonists||[]).length" class="text-xs text-ink-300">暂无数据</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第三层：AI 趋势分析 -->
+        <div class="mb-6">
+            <div class="card p-6" :style="'background:'+pt.insightBg">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold flex items-center gap-2 text-sm" :style="'color:'+pt.primary">
+                        <span class="w-6 h-6 rounded-lg flex items-center justify-center" :style="'background:'+pt.accent">
+                            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                        </span>
+                        AI 趋势洞察
+                    </h3>
+                    <button @click="fetchJjTrend()" :disabled="jjTrendLoading" class="btn-flower text-xs py-1.5 px-4" :style="'background:'+pt.btnBg+';box-shadow:0 2px 8px '+pt.btnShadow">
+                        <svg x-show="jjTrendLoading" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                        <span x-text="jjTrendLoading?'分析中...':'生成趋势分析'"></span>
+                    </button>
+                </div>
+                <div x-show="!jjTrendText&&!jjTrendLoading" class="text-sm text-ink-400 py-4 text-center">点击上方按钮，AI 将基于当前榜单数据分析市场趋势与现象变化</div>
+                <div x-show="jjTrendLoading&&!jjTrendText" class="text-sm text-ink-400 py-4 text-center animate-pulse">AI 正在分析晋江市场趋势...</div>
+                <div x-show="jjTrendText" class="text-sm leading-relaxed whitespace-pre-wrap" :style="'color:'+pt.textMuted" x-text="jjTrendText"></div>
+            </div>
+        </div>
+
+        </div>
+        </template>
+        <!-- ========== 晋江深度分析结束 ========== -->
+
+        <!-- 历史趋势 -->
+        <div x-show="historyData.length" class="card p-6 mb-6 fade-in"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full" :style="'background:'+pt.accent"></span> 历史趋势变化</h3><canvas id="historyChart" height="200"></canvas></div>
+    </div>
+
+    <!-- 榜单列表 -->
+    <div x-show="trendData.items?.length" class="card overflow-hidden">
+        <div @click="showRankList=!showRankList" class="px-6 py-4 border-b flex items-center justify-between cursor-pointer hover:bg-surface-50/50 transition-colors" style="border-color:rgba(221,211,197,.3)">
+            <h3 class="font-bold text-ink-600 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full" :style="'background:'+pt.accent"></span> 榜单详情 <span class="text-xs text-ink-400 font-normal" x-text="'（共 '+(trendData.items?.length||0)+' 部）'"></span></h3>
+            <div class="flex items-center gap-2"><span class="text-xs text-ink-400" x-text="showRankList?'收起':'展开'"></span><svg class="w-4 h-4 text-ink-400 transition-transform duration-200" :class="showRankList?'rotate-180':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></div>
+        </div>
+        <div x-show="showRankList" x-collapse>
+            <div class="divide-y" style="--tw-divide-opacity:.15;--tw-divide-color:rgb(196,179,158);">
+                <template x-for="(item,idx) in pagedRankItems" :key="idx">
+                    <div>
+                        <div @click="expandedRankItem===item._idx?expandedRankItem=null:expandedRankItem=item._idx" class="px-6 py-3.5 hover:bg-surface-50/50 transition-colors flex items-center gap-4 cursor-pointer select-none">
+                            <div class="rank-badge" :class="item._idx===0?'rank-gold':item._idx===1?'rank-silver':item._idx===2?'rank-bronze':'rank-normal'" x-text="item.rank_position"></div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-ink-800 truncate text-sm" x-text="item.title"></span>
+                                    <span x-show="item.category" class="tag-pill bg-orchid-50 text-orchid-600 border border-orchid-200" x-text="item.category"></span>
+                                </div>
+                                <div class="flex items-center gap-3 mt-0.5 text-xs text-ink-400">
+                                    <span x-show="item.author" x-text="item.author"></span>
+                                    <span x-show="item.word_count" x-text="(item.word_count/10000).toFixed(0)+'万字'"></span>
+                                    <span x-show="item.score" class="text-tomato-400" x-text="'★ '+item.score"></span>
+                                </div>
+                            </div>
+                            <div class="flex gap-1 flex-wrap justify-end max-w-[200px]">
+                                <template x-for="tag in item.tags?.slice(0,3)" :key="tag">
+                                    <span class="tag-pill bg-surface-50 text-ink-500 border border-surface-200" x-text="tag"></span>
+                                </template>
+                            </div>
+                            <svg class="w-4 h-4 text-ink-300 transition-transform flex-shrink-0" :class="expandedRankItem===item._idx?'rotate-180':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                        <div x-show="expandedRankItem===item._idx" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="px-6 pb-5 pt-1" style="background:rgba(247,245,242,.6);">
+                            <div class="ml-12 space-y-3">
+                                <div x-show="item.tags?.length" class="flex flex-wrap gap-1.5">
+                                    <span class="text-xs text-ink-400 font-semibold mr-1 leading-6">全部标签</span>
+                                    <template x-for="tag in item.tags" :key="'all-'+tag">
+                                        <button @click.stop="importTagToRecommendation(tag);showToast('已导入标签「'+tag+'」')" class="tag-pill bg-orchid-50 text-orchid-600 border border-orchid-200 hover:bg-orchid-100 hover:shadow-sm transition-all cursor-pointer" :title="'点击导入「'+tag+'」到推荐'" x-text="tag"></button>
+                                    </template>
+                                </div>
+                                <div x-show="item.description">
+                                    <span class="text-xs text-ink-400 font-semibold">简介</span>
+                                    <p class="text-sm text-ink-600 leading-relaxed mt-1" x-text="item.description"></p>
+                                </div>
+                                <div class="flex items-center gap-3 flex-wrap">
+                                    <a x-show="item.url" :href="item.url" target="_blank" rel="noopener noreferrer" @click.stop class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all hover:shadow-sm" :style="'background:'+pt.accent+';color:white;'">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                        查看原文
+                                    </a>
+                                    <button @click.stop="quickAddPreference(item)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-peony-600 bg-peony-50 border border-peony-200 px-3 py-1.5 rounded-lg hover:bg-peony-100 hover:shadow-sm transition-all">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                                        加入偏好
+                                    </button>
+                                    <button @click.stop="inspireWritingFromBook(item)" class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-600 bg-surface-100 border border-surface-300 px-3 py-1.5 rounded-lg hover:bg-surface-200 hover:shadow-sm transition-all">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                        启发创作
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <!-- 分页控制 -->
+            <div x-show="rankTotalPages>1" class="px-6 py-4 flex items-center justify-between border-t" style="border-color:rgba(221,211,197,.3)">
+                <span class="text-xs text-ink-400" x-text="'第 '+rankPage+' / '+rankTotalPages+' 页'"></span>
+                <div class="flex items-center gap-2">
+                    <button @click="rankPage=1" :disabled="rankPage<=1" class="px-2.5 py-1.5 text-xs rounded-lg border transition-colors" :class="rankPage<=1?'text-ink-300 border-surface-200 cursor-not-allowed':'text-ink-600 border-surface-300 hover:bg-surface-50'">首页</button>
+                    <button @click="rankPage--" :disabled="rankPage<=1" class="px-2.5 py-1.5 text-xs rounded-lg border transition-colors" :class="rankPage<=1?'text-ink-300 border-surface-200 cursor-not-allowed':'text-ink-600 border-surface-300 hover:bg-surface-50'">上一页</button>
+                    <button @click="rankPage++" :disabled="rankPage>=rankTotalPages" class="px-2.5 py-1.5 text-xs rounded-lg border transition-colors" :class="rankPage>=rankTotalPages?'text-ink-300 border-surface-200 cursor-not-allowed':'text-ink-600 border-surface-300 hover:bg-surface-50'">下一页</button>
+                    <button @click="rankPage=rankTotalPages" :disabled="rankPage>=rankTotalPages" class="px-2.5 py-1.5 text-xs rounded-lg border transition-colors" :class="rankPage>=rankTotalPages?'text-ink-300 border-surface-200 cursor-not-allowed':'text-ink-600 border-surface-300 hover:bg-surface-50'">末页</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 跨平台对比 (保持原样) -->
+    <div x-show="compareData&&Object.keys(compareData).length" class="mt-10 fade-up">
+        <div class="flex items-center justify-between mb-5"><h2 class="text-lg font-bold text-ink-800">跨平台对比</h2><button @click="compareData={}" class="text-ink-400 hover:text-ink-600 text-xs font-medium">收起</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6"><template x-for="key in Object.keys(compareData)" :key="key"><div class="card p-5"><div class="flex items-center gap-2 mb-4"><div class="w-2.5 h-2.5 rounded-full" :style="'background:'+platformColors[key]"></div><h3 class="font-bold text-ink-700 text-sm" x-text="compareData[key].name"></h3></div><div class="grid grid-cols-2 gap-3 mb-4"><div><div class="section-title mb-1">上榜作品</div><div class="text-xl font-bold" x-text="compareData[key].analysis?.total_books||0"></div></div><div><div class="section-title mb-1">平均字数</div><div class="text-xl font-bold" x-text="compareData[key].analysis?.avg_word_count?(compareData[key].analysis.avg_word_count/10000).toFixed(0)+'万':'-'"></div></div></div><div class="space-y-3 text-xs"><div><div class="section-title mb-1.5">热门类型</div><div class="flex flex-wrap gap-1"><template x-for="cat in (compareData[key].analysis?.category_distribution||[]).slice(0,4)" :key="cat.name"><span class="tag-pill bg-orchid-50 text-orchid-600 border border-orchid-100" x-text="cat.name+'('+cat.count+')'"></span></template></div></div><div><div class="section-title mb-1.5">热门标签</div><div class="flex flex-wrap gap-1"><template x-for="tag in (compareData[key].analysis?.hot_tags||[]).slice(0,6)" :key="tag.name"><span class="tag-pill bg-peony-50 text-peony-600 border border-peony-100" x-text="tag.name"></span></template></div></div></div></div></template></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5"><template x-for="key in Object.keys(compareData)" :key="key"><div class="card overflow-hidden"><div class="px-5 py-3 flex items-center gap-2" style="border-bottom:1px solid rgba(221,211,197,.3)"><div class="w-2 h-2 rounded-full" :style="'background:'+platformColors[key]"></div><h4 class="font-bold text-xs text-ink-600" x-text="compareData[key].name+' TOP5'"></h4></div><div class="divide-y" style="--tw-divide-opacity:.15;--tw-divide-color:rgb(196,179,158);"><template x-for="(book,bidx) in (compareData[key].top5||[])" :key="bidx"><div class="px-5 py-2.5 flex items-center gap-3"><div class="rank-badge w-6 h-6 text-[0.65rem]" :class="bidx===0?'rank-gold':bidx===1?'rank-silver':bidx===2?'rank-bronze':'rank-normal'" x-text="bidx+1"></div><div class="flex-1 min-w-0"><div class="text-sm font-medium truncate" x-text="book.title"></div><div class="text-xs text-ink-400" x-text="[book.author,book.category].filter(Boolean).join(' · ')"></div></div><span x-show="book.score" class="text-xs text-tomato-400 font-semibold" x-text="'★'+book.score"></span></div></template></div></div></template></div>
+        <div class="mt-5 rounded-3xl p-6 text-white" style="background:linear-gradient(135deg,#3d3128,#2a211a);"><h3 class="font-bold mb-4 text-sm flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-white/10 flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></span>跨平台对比洞察</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2"><template x-for="insight in compareInsights" :key="insight"><div class="flex items-start gap-2.5 text-sm text-white/70 leading-relaxed py-1"><span class="text-peony-400 mt-0.5 text-xs">●</span><span x-text="insight"></span></div></template></div></div>
+    </div>
+</div>
+
+<!-- ==================== 个性化推荐页 ==================== -->
+<div x-show="currentTab==='recommend'" x-transition class="fade-in">
+    <div class="flex items-end justify-between mb-8"><div><h1 class="text-3xl font-bold tracking-tight text-ink-800">兰蕙知己 · 个性推荐</h1><p class="text-orchid-400 mt-1.5 text-sm">告诉我你的口味偏好，精准匹配想看的书</p></div><button @click="saveTasteAndRecommend()" :disabled="recLoading" class="btn-flower" style="background:linear-gradient(135deg,#8b6cad,#725494);box-shadow:0 2px 10px rgba(139,108,173,.3);"><svg x-show="recLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="recLoading?'匹配中...':'保存偏好并推荐'"></span></button></div>
+    <div class="card p-5 mb-5"><h3 class="font-bold text-ink-600 mb-3 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-orchid-500"></span> 快速导入 — 输入一本喜欢的书名<span class="text-xs text-ink-400 font-normal">（支持任意书名，库外自动 AI 分析）</span></h3><div class="flex gap-2"><input x-model="importBookTitle" @keydown.enter.prevent="importBook()" placeholder="输入任意书名，如：三体、撒野、诡秘之主..." class="input-field"><button @click="importBook()" :disabled="importLoading||!importBookTitle.trim()" class="btn-flower whitespace-nowrap" style="background:linear-gradient(135deg,#8b6cad,#725494);box-shadow:0 2px 8px rgba(139,108,173,.25);"><svg x-show="importLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="importLoading?'分析中...':'提取偏好'"></span></button></div>
+    <div x-show="importResult" class="mt-3 rounded-xl p-4 text-sm fade-in" :class="importResult?.ai_analysis?'bg-orchid-50 border border-orchid-200 text-orchid-900':'bg-leaf-50 border border-leaf-200 text-leaf-800'">
+        <div class="font-semibold mb-2 text-xs flex items-center gap-2"><span x-text="'已从《'+(importResult?.title||'')+'》提取以下偏好：'"></span><span x-show="importResult?.ai_analysis" class="inline-flex items-center gap-1 bg-orchid-100 text-orchid-600 px-2 py-0.5 rounded-full text-[10px] font-bold"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>AI 智能分析</span></div>
+        <div x-show="importResult?.summary" class="text-xs mb-2 opacity-80 italic" x-text="importResult?.summary"></div>
+        <div class="flex flex-wrap gap-1.5 mb-3"><template x-for="g in (importResult?.genres||[])" :key="'ig-'+g"><span class="tag-pill bg-orchid-50 text-orchid-600 border border-orchid-100" x-text="g"></span></template><template x-for="t in (importResult?.tropes||[])" :key="'it-'+t"><span class="tag-pill bg-peony-50 text-peony-600 border border-peony-100" x-text="t"></span></template><template x-for="p in (importResult?.protagonists||[])" :key="'ip-'+p"><span class="tag-pill bg-tomato-50 text-tomato-600 border border-tomato-100" x-text="p"></span></template><template x-for="p in (importResult?.plots||[])" :key="'ipl-'+p"><span class="tag-pill bg-leaf-100 text-leaf-700 border border-leaf-200" x-text="p"></span></template><template x-for="m in (importResult?.moods||[])" :key="'im-'+m"><span class="tag-pill bg-peony-50 text-peony-600 border border-peony-100" x-text="m"></span></template><template x-for="kw in (importResult?.custom_keywords||[])" :key="'ik-'+kw"><span class="tag-pill bg-ink-50 text-ink-600 border border-ink-200" x-text="kw"></span></template></div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <button @click="applyImportResult(true)" :disabled="recLoading" class="inline-flex items-center gap-1.5 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors" style="background:linear-gradient(135deg,#8b6cad,#725494);"><svg x-show="recLoading" class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><svg x-show="!recLoading" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><span x-text="recLoading?'推荐中...':'采纳并推荐相似书'"></span></button>
+            <button @click="applyImportResult(false)" class="inline-flex items-center gap-1.5 bg-leaf-600 hover:bg-leaf-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>仅合并偏好</button>
+            <button x-show="importResult?.similar_books?.length" @click="applySimilarAsRecommendations()" class="inline-flex items-center gap-1.5 bg-orchid-600 hover:bg-orchid-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg><span x-text="'查看 '+(importResult?.similar_books?.length||0)+' 本相似推荐'"></span></button>
+        </div>
+    </div>
+    <div x-show="importResult?.similar_books?.length && showSimilarBooks" class="mt-3 fade-in">
+        <div class="flex items-center justify-between mb-3"><h4 class="font-bold text-ink-700 text-sm flex items-center gap-2"><svg class="w-4 h-4 text-orchid-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg><span x-text="'与《'+(importResult?.title||'')+'》相似的书'"></span></h4><button @click="showSimilarBooks=false" class="text-xs text-ink-400 hover:text-ink-600">&times; 收起</button></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3"><template x-for="(sb,si) in (importResult?.similar_books||[])" :key="si"><div class="card p-4 hover:-translate-y-0.5 transition-transform duration-200"><div class="flex items-start justify-between mb-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="font-bold text-ink-800 text-sm truncate" x-text="sb.title"></span><span x-show="sb.category" class="tag-pill bg-orchid-50 text-orchid-600 border border-orchid-100 text-[10px]" x-text="sb.category"></span></div><div class="text-xs text-ink-400" x-text="[sb.author,(sb.source||'').split(',')[0]].filter(Boolean).join(' · ')"></div></div><div class="text-right ml-3 flex-shrink-0"><div class="text-lg font-bold text-orchid-500" x-text="sb.match_score"></div><div class="text-[10px] text-ink-400">匹配度</div></div></div><p x-show="sb.description" class="text-xs text-ink-400 mb-2 line-clamp-2" x-text="sb.description"></p><div class="flex flex-wrap gap-1"><template x-for="reason in (sb.match_reasons||[])" :key="reason"><span class="tag-pill bg-leaf-50 text-leaf-600 border border-leaf-100 text-[10px]" x-text="'✓ '+reason"></span></template></div></div></template></div>
+    </div></div>
+    <div class="space-y-4 mb-8"><template x-for="(group,groupKey) in presetTags" :key="groupKey"><div class="card p-5"><h3 class="font-bold text-ink-600 mb-3 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full" :class="{'bg-orchid-500':groupKey==='genre','bg-peony-500':groupKey==='trope','bg-tomato-500':groupKey==='protagonist','bg-leaf-500':groupKey==='plot','bg-orchid-400':groupKey==='mood'}"></span><span x-text="group.label"></span><span class="text-xs text-ink-400 font-normal ml-1" x-text="'已选 '+(taste[groupKey]?.length||0)"></span></h3><div class="flex flex-wrap gap-2"><template x-for="item in group.items" :key="item"><button @click="toggleTasteTag(groupKey,item)" :class="taste[groupKey]?.includes(item)?'bg-orchid-50 border-orchid-300 text-orchid-700 ring-2 ring-orchid-100 shadow-sm':'bg-white border-surface-200 text-ink-500 hover:border-ink-300 hover:bg-surface-50'" class="border rounded-lg px-3 py-1.5 text-sm transition-all cursor-pointer font-medium" x-text="item"></button></template></div></div></template>
+    <div class="card p-5"><h3 class="font-bold text-ink-600 mb-3 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-ink-400"></span> 自定义补充</h3><div class="space-y-3"><div><label class="section-title mb-1.5 block">自定义关键词（回车添加）</label><div class="flex flex-wrap gap-2 mb-2"><template x-for="(kw,ki) in taste.custom_keywords" :key="ki"><span class="inline-flex items-center gap-1 bg-ink-50 text-ink-700 border border-ink-200 rounded-lg px-2.5 py-1 text-sm font-medium"><span x-text="kw"></span><button @click="taste.custom_keywords.splice(ki,1)" class="hover:text-tomato-500 transition-colors ml-0.5">&times;</button></span></template></div><input @keydown.enter.prevent="addCustomKeyword($event)" placeholder="输入关键词后按回车..." class="input-field"></div><div><label class="section-title mb-1.5 block">自由描述你想看的内容</label><textarea x-model="taste.free_text" rows="3" placeholder="用你自己的话描述..." class="input-field resize-none leading-relaxed" style="border-radius:0.875rem;"></textarea></div></div></div>
+    <div x-show="tasteSummary.length>0" class="card p-5" style="background:linear-gradient(135deg,rgba(245,243,249,.6),rgba(253,244,248,.6));"><div class="flex items-center justify-between mb-2"><h3 class="section-title">你的口味画像</h3><button @click="clearTaste()" class="text-xs text-ink-400 hover:text-tomato-500 transition-colors font-medium flex items-center gap-1"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>清除画像</button></div><div class="flex flex-wrap gap-1.5"><template x-for="tag in tasteSummary" :key="tag"><span class="tag-pill bg-white/80 text-ink-700 border border-surface-200 shadow-sm" x-text="tag"></span></template></div></div></div>
+    <div x-show="!recommendations.length&&!recLoading" class="card p-16 text-center"><div class="text-5xl mb-4 opacity-50">&#127804;</div><h3 class="text-lg font-bold text-ink-600 mb-2">选择你的偏好</h3><p class="text-ink-400 text-sm max-w-sm mx-auto">勾选标签描述口味，点击「保存偏好并推荐」获取匹配结果</p></div>
+    <!-- 推荐骨架屏 -->
+    <div x-show="recLoading" class="grid grid-cols-1 md:grid-cols-2 gap-5"><div class="skeleton h-40"></div><div class="skeleton h-40"></div><div class="skeleton h-40"></div><div class="skeleton h-40"></div></div>
+    <div x-show="recommendations.length&&!recLoading"><h2 class="text-lg font-bold text-ink-800 mb-5">为你推荐 <span class="text-orchid-500" x-text="recommendations.length"></span> 本</h2><div class="grid grid-cols-1 md:grid-cols-2 gap-5"><template x-for="(rec,idx) in recommendations" :key="idx"><div class="card p-5 hover:-translate-y-0.5 transition-transform duration-200 fade-in"><div class="flex items-start justify-between mb-3"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-1"><span class="font-bold text-ink-800 truncate" x-text="rec.title"></span><span x-show="rec.category" class="tag-pill bg-orchid-50 text-orchid-600 border border-orchid-100" x-text="rec.category"></span></div><div class="flex items-center gap-2 text-xs text-ink-400 flex-wrap"><span x-show="rec.author" x-text="rec.author"></span><template x-for="src in (rec.source||'').split(',')" :key="src"><span x-show="src.trim()" class="tag-pill bg-surface-100 text-ink-500" x-text="src.trim()"></span></template><span x-show="rec.score" class="text-tomato-400 font-medium" x-text="'★ '+rec.score"></span></div></div><div class="text-right ml-4 flex-shrink-0"><div class="text-2xl font-bold text-orchid-500" x-text="rec.match_score"></div><div class="text-[10px] text-ink-400 font-medium">匹配度</div></div></div><p x-show="rec.description" class="text-sm text-ink-400 mb-3 line-clamp-2 leading-relaxed" x-text="rec.description"></p><div class="flex flex-wrap gap-1 mb-3"><template x-for="tag in (typeof rec.tags==='string'?JSON.parse(rec.tags||'[]'):rec.tags||[]).slice(0,5)" :key="tag"><span class="tag-pill bg-surface-50 text-ink-500 border border-surface-200" x-text="tag"></span></template></div><div class="flex items-center gap-2 mb-2"><template x-for="reason in rec.match_reasons" :key="reason"><span class="tag-pill bg-leaf-50 text-leaf-600 border border-leaf-100" x-text="'✓ '+reason"></span></template></div><button @click="inspireWritingFromBook(rec)" class="btn-flower w-full justify-center text-xs py-2" style="background:linear-gradient(135deg,#5c4a3a,#4a3c30);box-shadow:0 2px 8px rgba(92,74,58,.25);"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>💡 启发创作</button></div></template></div></div>
+</div>
+
+<!-- ==================== 智能写作页 ==================== -->
+<div x-show="currentTab==='writing'" x-transition class="fade-in">
+    <div class="mb-8"><h1 class="text-3xl font-bold tracking-tight text-ink-800">墨笔生花 · 智能创作</h1><p class="text-ink-400 mt-1.5 text-sm">输入创意素材，选择文笔风格，AI 为你挥毫泼墨</p></div>
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-2 space-y-5">
+            <div class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-ink-500"></span> 写作设置</h3><div class="space-y-4">
+                <div><label class="section-title mb-1.5 block">作品标题</label><input x-model="writeReq.title" placeholder="给你的作品起个名字" class="input-field"></div>
+                <div><label class="section-title mb-2 block">作品类型</label><div class="grid grid-cols-3 gap-2"><template x-for="g in genres" :key="g.key"><button @click="writeReq.genre=g.key" :class="writeReq.genre===g.key?'bg-ink-100 border-ink-400 text-ink-800 ring-2 ring-ink-200':'bg-white border-surface-200 text-ink-500 hover:border-ink-300'" class="border rounded-lg px-3 py-2 text-sm font-medium transition-all" x-text="g.label"></button></template></div></div>
+                <div><label class="section-title mb-2 block">文笔风格</label><div class="space-y-1.5"><template x-for="s in styles" :key="s.key"><button @click="writeReq.style=s.key" :class="writeReq.style===s.key?'bg-ink-50 border-ink-300 ring-2 ring-ink-200':'bg-white border-surface-200 hover:border-ink-300 hover:bg-surface-50'" class="w-full border rounded-xl px-4 py-2.5 text-left transition-all"><div class="font-semibold text-sm" :class="writeReq.style===s.key?'text-ink-800':'text-ink-600'" x-text="s.label"></div><div class="text-xs mt-0.5" :class="writeReq.style===s.key?'text-ink-500':'text-ink-400'" x-text="s.description"></div></button></template></div></div>
+                <div><label class="section-title mb-2 block">叙事视角</label><div class="grid grid-cols-3 gap-2"><template x-for="nv in [{key:'第一人称',label:'第一人称',desc:'我'},{key:'第三人称',label:'第三人称',desc:'他/她'},{key:'上帝视角',label:'上帝视角',desc:'全知'}]" :key="nv.key"><button @click="writeReq.narration=nv.key" :class="writeReq.narration===nv.key?'bg-orchid-50 border-orchid-400 text-orchid-700 ring-2 ring-orchid-100':'bg-white border-surface-200 text-ink-500 hover:border-orchid-300'" class="border rounded-lg px-3 py-2 text-sm font-medium transition-all text-center"><div x-text="nv.label"></div><div class="text-[10px] mt-0.5 opacity-60" x-text="nv.desc"></div></button></template></div></div>
+                <div class="pt-2 border-t" style="border-color:rgba(221,211,197,.3);">
+                    <label class="section-title mb-2 block">创意度 <span class="text-ink-500 font-normal normal-case" x-text="writeReq.temperature<=0.3?'(保守稳重)':writeReq.temperature<=0.7?'(均衡平稳)':writeReq.temperature<=1.0?'(灵感涌动)':'(天马行空)'"></span></label>
+                    <input type="range" x-model.number="writeReq.temperature" min="0.1" max="1.5" step="0.05" class="w-full"><div class="flex justify-between text-[10px] text-ink-400 mt-1"><span>0.1</span><span x-text="writeReq.temperature"></span><span>1.5</span></div>
+                </div>
+                <div>
+                    <label class="section-title mb-2 block">生成长度 <span class="text-ink-500 font-normal normal-case" x-text="writeReq.max_tokens<=1024?'(短篇片段)':writeReq.max_tokens<=4096?'(标准章节)':'(超长篇幅)'"></span></label>
+                    <input type="range" x-model.number="writeReq.max_tokens" min="512" max="8192" step="256" class="w-full"><div class="flex justify-between text-[10px] text-ink-400 mt-1"><span>512</span><span x-text="writeReq.max_tokens"></span><span>8192</span></div>
+                </div>
+            </div></div>
+            <div x-show="writingProjects.length" class="card p-6"><h3 class="font-bold text-ink-600 mb-4 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-ink-400"></span> 历史作品</h3><div class="space-y-1 max-h-60 overflow-y-auto"><template x-for="proj in writingProjects" :key="proj.id"><button @click="loadProject(proj)" class="w-full text-left p-3 rounded-xl hover:bg-surface-50 transition-colors"><div class="text-sm font-medium text-ink-700 truncate" x-text="proj.title"></div><div class="text-xs text-ink-400 mt-0.5" x-text="proj.style+' · '+(proj.genre||'未分类')+' · '+proj.created_at"></div></button></template></div></div>
+        </div>
+        <div class="lg:col-span-3 space-y-5">
+            <!-- 灵感来源提示 -->
+            <div x-show="writingInspiration" class="card p-5 fade-in" style="background:linear-gradient(135deg,rgba(251,243,219,.5),rgba(254,249,195,.3));border:1px solid rgba(245,158,11,.25);"><div class="flex items-start justify-between mb-3"><div class="flex items-center gap-2"><svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg><h3 class="font-bold text-amber-800 text-sm">💡 创作灵感来源</h3></div><button @click="writingInspiration=null" class="text-amber-600 hover:text-amber-800 text-xs">&times; 清除</button></div><div class="text-sm text-amber-900 space-y-1.5"><div><span class="font-semibold">来源书籍：</span><span x-text="writingInspiration?.source_book"></span> <span class="text-xs text-amber-600" x-show="writingInspiration?.source_author" x-text="'by '+writingInspiration.source_author"></span></div><div><span class="font-semibold">类型：</span><span x-text="writingInspiration?.genre||'未知'"></span></div><div x-show="writingInspiration?.tags?.length"><span class="font-semibold">标签：</span><span x-text="(writingInspiration?.tags||[]).join('、')"></span></div></div><div class="mt-3 flex gap-2"><button @click="applyInspirationToWriting()" class="btn-flower text-xs py-2 px-4" style="background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 2px 8px rgba(245,158,11,.3);">✨ 应用灵感到表单</button></div></div>
+
+            <div class="card p-6">
+                <div class="flex items-center justify-between mb-4"><h3 class="font-bold text-ink-600 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-peony-500"></span> 创作素材</h3><div class="flex gap-2">
+                    <div class="relative">
+                        <button @click="showTrendPanel=!showTrendPanel" :disabled="trendSuggestionLoading" class="btn-ghost text-xs py-2 px-3">
+                            <svg x-show="trendSuggestionLoading" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                            <svg x-show="!trendSuggestionLoading" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                            <span x-text="trendSuggestionLoading?'AI 生成中...':'基于趋势生成'"></span>
+                        </button>
+                        <div x-show="showTrendPanel" @click.away="showTrendPanel=false" x-transition class="absolute top-full left-0 mt-2 w-64 card p-4 z-20 shadow-xl">
+                            <h4 class="font-bold text-ink-700 text-xs mb-3">选择趋势数据来源</h4>
+                            <div class="space-y-2 mb-4">
+                                <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" x-model="trendPlatforms.zongheng" class="rounded border-surface-300 text-ink-600 focus:ring-ink-500"><span>纵横中文网</span></label>
+                                <label class="flex items-center gap-2 cursor-pointer text-sm"><input type="checkbox" x-model="trendPlatforms.jjwxc" class="rounded border-surface-300 text-peony-600 focus:ring-peony-500"><span>晋江文学城</span></label>
+                            </div>
+                            <p class="text-[10px] text-ink-400 mb-3">AI 将根据选定平台的榜单趋势生成创作建议</p>
+                            <button @click="generateTrendSuggestion()" :disabled="trendSuggestionLoading||(!trendPlatforms.zongheng&&!trendPlatforms.jjwxc)" class="btn-flower w-full justify-center text-xs py-2" style="background:linear-gradient(135deg,#5c4a3a,#4a3c30);box-shadow:0 2px 8px rgba(92,74,58,.25);">
+                                <svg x-show="trendSuggestionLoading" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                                <span x-text="trendSuggestionLoading?'生成中...':'确认生成'"></span>
+                            </button>
+                        </div>
+                    </div>
+                    <button @click="startWriting()" :disabled="writeLoading||!hasWriteInput" class="btn-flower" style="background:linear-gradient(135deg,#5c4a3a,#4a3c30);box-shadow:0 2px 10px rgba(92,74,58,.3);"><svg x-show="writeLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="writeLoading?'创作中...':'开始创作'"></span></button></div></div>
+                <div x-show="trendSuggestionLoading" class="mb-4 rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-3 fade-in" style="background:linear-gradient(135deg,rgba(139,108,173,.08),rgba(212,96,122,.08));border:1px solid rgba(139,108,173,.2);color:#725494;">
+                    <svg class="animate-spin w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                    AI 正在爬取榜单并分析趋势数据，请稍候（约需 30-60 秒）...
+                </div>
+                <p class="text-xs text-ink-400 mb-5">以下字段均为可选，至少填写一项即可。</p>
+                <div class="space-y-4">
+                    <div><label class="flex items-center gap-1.5 text-sm font-semibold text-ink-600 mb-1.5 cursor-pointer" @click="writeExpand.protagonist=!writeExpand.protagonist"><svg class="w-3.5 h-3.5 transition-transform text-ink-400" :class="writeExpand.protagonist?'rotate-90':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg><span class="w-1.5 h-3.5 rounded-full bg-tomato-500"></span>主角人设<span x-show="writeReq.protagonist.trim()" class="text-[10px] text-leaf-600 font-medium bg-leaf-50 px-1.5 py-0.5 rounded">已填</span></label><textarea x-show="writeExpand.protagonist" x-model="writeReq.protagonist" rows="2" placeholder="例如：张三，22岁，性格毒舌但内心温暖..." class="input-field resize-none leading-relaxed"></textarea></div>
+                    <div><label class="flex items-center gap-1.5 text-sm font-semibold text-ink-600 mb-1.5 cursor-pointer" @click="writeExpand.world_setting=!writeExpand.world_setting"><svg class="w-3.5 h-3.5 transition-transform text-ink-400" :class="writeExpand.world_setting?'rotate-90':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg><span class="w-1.5 h-3.5 rounded-full bg-orchid-500"></span>世界观 / 背景<span x-show="writeReq.world_setting.trim()" class="text-[10px] text-leaf-600 font-medium bg-leaf-50 px-1.5 py-0.5 rounded">已填</span></label><textarea x-show="writeExpand.world_setting" x-model="writeReq.world_setting" rows="2" placeholder="例如：末世三年后，丧尸进化出智慧..." class="input-field resize-none leading-relaxed"></textarea></div>
+                    <div><label class="flex items-center gap-1.5 text-sm font-semibold text-ink-600 mb-1.5 cursor-pointer" @click="writeExpand.key_plots=!writeExpand.key_plots"><svg class="w-3.5 h-3.5 transition-transform text-ink-400" :class="writeExpand.key_plots?'rotate-90':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg><span class="w-1.5 h-3.5 rounded-full bg-peony-500"></span>关键梗 / 剧情点<span x-show="writeReq.key_plots.trim()" class="text-[10px] text-leaf-600 font-medium bg-leaf-50 px-1.5 py-0.5 rounded">已填</span></label><textarea x-show="writeExpand.key_plots" x-model="writeReq.key_plots" rows="2" placeholder="例如：扮猪吃虎打脸、退婚后逆袭..." class="input-field resize-none leading-relaxed"></textarea></div>
+                    <div><label class="flex items-center gap-1.5 text-sm font-semibold text-ink-600 mb-1.5 cursor-pointer" @click="writeExpand.outline=!writeExpand.outline"><svg class="w-3.5 h-3.5 transition-transform text-ink-400" :class="writeExpand.outline?'rotate-90':''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg><span class="w-1.5 h-3.5 rounded-full bg-leaf-500"></span>故事大纲<span x-show="writeReq.outline.trim()" class="text-[10px] text-leaf-600 font-medium bg-leaf-50 px-1.5 py-0.5 rounded">已填</span></label><textarea x-show="writeExpand.outline" x-model="writeReq.outline" rows="5" placeholder="例如：&#10;第一章：主角在废墟中醒来..." class="input-field resize-none leading-relaxed"></textarea></div>
+                </div>
+            </div>
+            <div x-show="generatedContent||writeLoading" class="card overflow-hidden" style="background:rgba(253,248,244,.92);">
+                <div class="px-6 py-4 flex items-center justify-between" style="border-bottom:1px solid rgba(221,211,197,.3);"><div class="flex items-center gap-3"><h3 class="font-bold text-ink-600 text-sm">生成内容</h3><span x-show="writeLoading" class="tag-pill bg-leaf-50 text-leaf-600 border border-leaf-100 animate-pulse">创作中...</span></div><div class="flex gap-2"><button x-show="generatedContent&&!writeLoading" @click="copyContent()" class="btn-ghost text-xs py-1.5 px-3"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>复制</button></div></div>
+                <div class="px-6 py-6 max-h-[600px] overflow-y-auto"><div class="writing-output text-ink-700" x-html="formatContent(generatedContent)||'<p style=&quot;text-indent:0;color:#a89178;&quot;>等待生成...</p>'"></div></div>
+                <div class="px-6 py-3 border-t text-xs text-ink-400 flex items-center justify-between" style="background:rgba(245,240,232,.5);border-color:rgba(221,211,197,.3);">
+                    <span>字数：<span x-text="generatedContent.length"></span> · 风格：<span x-text="writeReq.style"></span> · 视角：<span x-text="writeReq.narration"></span> · 创意度：<span x-text="writeReq.temperature"></span></span>
+                    <button x-show="currentProjectId&&generatedContent&&!writeLoading" @click="showContinueInput=!showContinueInput" class="btn-ghost text-xs py-1 px-3">继续下一章</button>
+                </div>
+            </div>
+            <!-- 续写输入 -->
+            <div x-show="showContinueInput&&currentProjectId" class="card p-5 fade-in">
+                <h3 class="font-bold text-ink-600 mb-3 text-sm flex items-center gap-2"><span class="w-1.5 h-4 rounded-full bg-orchid-500"></span> 续写下一章</h3>
+                <textarea x-model="continueChapterInfo" rows="2" placeholder="描述下一章内容要求，如：本章主角终于找到失散的师父，师徒重逢..." class="input-field resize-none leading-relaxed mb-3"></textarea>
+                <button @click="continueWriting()" :disabled="writeLoading" class="btn-flower" style="background:linear-gradient(135deg,#8b6cad,#725494);box-shadow:0 2px 8px rgba(139,108,173,.25);"><svg x-show="writeLoading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg><span x-text="writeLoading?'续写中...':'开始续写'"></span></button>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+
+<div x-show="toast.show" x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 translate-y-4" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-y-0" x-transition:leave-end="opacity-0 translate-y-4" class="fixed bottom-6 right-6 px-5 py-3 rounded-2xl shadow-2xl text-sm font-medium z-50" style="background:linear-gradient(135deg,#3d3128,#2a211a);color:white;" x-text="toast.message"></div>
+
+<script>
+function app() {
+    const THEMES = {
+        zongheng: { name:'水墨', pageTitle:'水墨丹青 · 纵横趋势', pageSubtitle:'笔走龙蛇，洞察纵横创作风向', navBg:'rgba(245,240,232,.82)', primary:'#3d3128', accent:'#5c4a3a', textMuted:'#6e5c4a', subtitleColor:'#8a7560', btnBg:'linear-gradient(135deg,#3d3128,#5c4a3a)', btnShadow:'rgba(61,49,40,.3)', insightBg:'linear-gradient(135deg,rgba(245,240,232,.85),rgba(239,233,225,.7))', insightTitle:'水墨洞察', ideaBtnBg:'linear-gradient(135deg,#5c4a3a,#4a3c30)', ideaBtnShadow:'rgba(92,74,58,.3)', loadingBg:'linear-gradient(135deg,rgba(245,240,232,.6),rgba(239,233,225,.5))', badgeBg:'rgba(239,233,225,.8)', statGrad1:'linear-gradient(90deg,#3d3128,#c0392b)', statGrad2:'linear-gradient(90deg,#5c4a3a,#8a7560)', statGrad3:'linear-gradient(90deg,#6e5c4a,#a89178)', chartPalette:['#3d3128','#5c4a3a','#8a7560','#c0392b','#a89178','#c4b39e','#6e5c4a','#4a3c30','#96613a','#b5784a'] },
+        jjwxc: { name:'花卉', pageTitle:'繁花锦簇 · 晋江趋势', pageSubtitle:'花开满庭，品读晋江文学风尚', navBg:'rgba(253,244,248,.82)', primary:'#a3354b', accent:'#d4607a', textMuted:'#872e40', subtitleColor:'#ec75a8', btnBg:'linear-gradient(135deg,#d4607a,#c2445e)', btnShadow:'rgba(212,96,122,.3)', insightBg:'linear-gradient(135deg,rgba(253,244,248,.8),rgba(244,241,248,.7))', insightTitle:'花语洞察', ideaBtnBg:'linear-gradient(135deg,#d4607a,#a3354b)', ideaBtnShadow:'rgba(212,96,122,.3)', loadingBg:'linear-gradient(135deg,rgba(253,244,248,.6),rgba(248,180,200,.3))', badgeBg:'rgba(253,244,248,.8)', statGrad1:'linear-gradient(90deg,#d4607a,#8b6cad)', statGrad2:'linear-gradient(90deg,#ec75a8,#f8b4c8)', statGrad3:'linear-gradient(90deg,#8b6cad,#b9a6d5)', chartPalette:['#d4607a','#8b6cad','#ec75a8','#c2445e','#f8b4c8','#b9a6d5','#a3354b','#d5cbe7','#f4a8cb','#725494'] },
+    };
+    return {
+        currentTab: 'trends',
+        tabs: [{key:'trends',label:'趋势洞察'},{key:'recommend',label:'兰蕙推荐'},{key:'writing',label:'墨笔创作'}],
+        toast: {show:false,message:''}, platformColors:{zongheng:'#5c4a3a',jjwxc:'#d4607a'},
+        sources:[], trendSource:'zongheng', trendRankType:'month_ticket', trendLoading:false, trendData:{}, isDemo:false,
+        categoryChart:null, tagChart:null, tropeChart:null, protagonistChart:null, historyChart:null, historyData:[],
+        compareData:{}, compareLoading:false, compareInsights:[],
+        ideas:[], ideaLoading:false, ideaMode:'', ideaRawText:'', expandedRankItem:null, showRankList:false, rankPage:1, rankPageSize:20,
+        aiInsightText:'', aiInsightLoading:false,
+        presetTags:{}, taste:{genres:[],tropes:[],protagonists:[],plots:[],moods:[],custom_keywords:[],free_text:''},
+        recommendations:[], recLoading:false, importBookTitle:'', importLoading:false, importResult:null, showSimilarBooks:false, importedBooks:[],
+        styles:[], genres:[],
+        writeReq:{title:'',outline:'',protagonist:'',world_setting:'',key_plots:'',style:'通俗流畅',genre:'',narration:'第三人称',chapter_info:'',temperature:0.85,max_tokens:4096},
+        writeExpand:{protagonist:true,world_setting:true,key_plots:true,outline:true},
+        generatedContent:'', writeLoading:false, writingProjects:[], currentProjectId:null,
+        showContinueInput:false, continueChapterInfo:'',
+        writingInspiration: null,
+        trendSuggestionLoading:false, showTrendPanel:false, trendPlatforms:{zongheng:true,jjwxc:true}, aiFeatureLoading:false,
+        jjDeep:null, jjDeepLoading:false, expandedMajor:null, majorCharts:{},
+        jjTrendText:'', jjTrendLoading:false,
+
+        get pt(){return THEMES[this.trendSource]||THEMES.zongheng;},
+        get rankTotalPages(){return Math.ceil((this.trendData.items?.length||0)/this.rankPageSize)||1;},
+        get pagedRankItems(){const items=this.trendData.items||[];const start=(this.rankPage-1)*this.rankPageSize;return items.slice(start,start+this.rankPageSize).map((it,i)=>({...it,_idx:start+i}));},
+        get currentRankTypes(){return(this.sources.find(s=>s.key===this.trendSource))?.rank_types||[];},
+        get hasWriteInput(){return(this.writeReq.outline||'').trim()||(this.writeReq.protagonist||'').trim()||(this.writeReq.key_plots||'').trim()||(this.writeReq.world_setting||'').trim();},
+        get tasteSummary(){const a=[];for(const k of ['genres','tropes','protagonists','plots','moods'])a.push(...(this.taste[k]||[]));a.push(...(this.taste.custom_keywords||[]));return a;},
+
+        async init(){await Promise.all([this.loadSources(),this.loadStyles(),this.loadGenres(),this.loadPresetTags(),this.loadTaste(),this.loadProjects()]);this.fetchTrends();},
+        showToast(msg){this.toast={show:true,message:msg};setTimeout(()=>this.toast.show=false,2500);},
+        async loadSources(){try{this.sources=await(await fetch('/api/trends/sources')).json()}catch(e){console.error(e)}},
+        async loadStyles(){try{this.styles=await(await fetch('/api/writing/styles')).json()}catch(e){console.error(e)}},
+        async loadGenres(){try{this.genres=await(await fetch('/api/writing/genres')).json()}catch(e){console.error(e)}},
+
+        async fetchTrends(){
+            this.trendLoading=true; this.aiInsightText=''; this.expandedRankItem=null; this.rankPage=1;
+            this.jjDeep=null; this.expandedMajor=null; this.jjTrendText='';
+            try{
+                if(this.trendSource==='jjwxc'){
+                    const deepResp=await fetch(`/api/trends/jjwxc-deep?rank_type=${this.trendRankType}`);
+                    const deepData=await deepResp.json();
+                    this.jjDeep=deepData;
+                    this.isDemo=deepData.is_demo||false;
+                    this.trendData={items:[],analysis:deepData.overall};
+                    const rkResp=await fetch(`/api/trends/ranking/jjwxc?rank_type=${this.trendRankType}`);
+                    const rkData=await rkResp.json();
+                    this.trendData.items=rkData.items||[];
+                    this.$nextTick(()=>this.renderCharts());
+                    this.fetchHistory();
+                }else{
+                    const[rk,an]=await Promise.all([fetch(`/api/trends/ranking/${this.trendSource}?rank_type=${this.trendRankType}`),fetch(`/api/trends/analyze/${this.trendSource}?rank_type=${this.trendRankType}`)]);
+                    const rkData=await rk.json(), anData=await an.json();
+                    if(rkData.error){this.showToast(rkData.error);this.trendLoading=false;return;}
+                    this.trendData={items:rkData.items,analysis:anData.analysis};
+                    this.isDemo=rkData.is_demo||anData.is_demo||false;
+                    this.$nextTick(()=>this.renderCharts());
+                    this.fetchHistory();
+                }
+            }catch(e){console.error(e);this.showToast('获取数据失败');}
+            this.trendLoading=false;
+        },
+
+        async fetchHistory(){
+            try{
+                const src=this.sources.find(s=>s.key===this.trendSource);
+                const name=src?src.name:'';
+                const d=await(await fetch(`/api/trends/history?source=${encodeURIComponent(name)}&days=30`)).json();
+                this.historyData=d.history||[];
+                this.$nextTick(()=>this.renderHistoryChart());
+            }catch(e){console.error(e);}
+        },
+
+        renderHistoryChart(){
+            if(this.historyChart)this.historyChart.destroy();this.historyChart=null;
+            const ctx=document.getElementById('historyChart');
+            if(!ctx||!this.historyData.length)return;
+            const dates=[...new Set(this.historyData.map(r=>r.date))].sort();
+            const catTotals={};this.historyData.forEach(r=>{if(r.category)catTotals[r.category]=(catTotals[r.category]||0)+r.count;});const cats=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).slice(0,6).map(e=>e[0]);
+            const p=this.pt.chartPalette;
+            const datasets=cats.map((cat,i)=>({label:cat,data:dates.map(d=>{const r=this.historyData.find(x=>x.date===d&&x.category===cat);return r?r.count:0;}),borderColor:p[i%p.length],backgroundColor:p[i%p.length]+'22',fill:false,tension:0.3,pointRadius:3}));
+            this.historyChart=new Chart(ctx,{type:'line',data:{labels:dates,datasets},options:{responsive:true,plugins:{legend:{labels:{font:{family:'"LXGW WenKai",Inter',size:11},usePointStyle:true}}},scales:{x:{grid:{display:false}},y:{grid:{color:'rgba(221,211,197,.2)'},beginAtZero:true}}}});
+        },
+
+        renderCharts(){
+            const analysis=this.trendData.analysis;if(!analysis)return;
+            const p=this.pt.chartPalette;const font={family:'"LXGW WenKai",Inter',size:12};
+            const bOpts=()=>({responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font}},y:{grid:{display:false},ticks:{font,color:'#8a7560'}}}});
+            if(this.categoryChart)this.categoryChart.destroy();const cc=document.getElementById('categoryChart');
+            if(cc&&analysis.category_distribution?.length){this.categoryChart=new Chart(cc,{type:'doughnut',data:{labels:analysis.category_distribution.map(c=>c.name),datasets:[{data:analysis.category_distribution.map(c=>c.count),backgroundColor:p,borderWidth:0,spacing:2}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'right',labels:{font,padding:14,usePointStyle:true,pointStyleWidth:8}}}}});}
+            if(this.tagChart)this.tagChart.destroy();const tc=document.getElementById('tagChart');
+            if(tc&&analysis.hot_tags?.length){const d=analysis.hot_tags.slice(0,10);this.tagChart=new Chart(tc,{type:'bar',data:{labels:d.map(t=>t.name),datasets:[{data:d.map(t=>t.count),backgroundColor:p.map(c=>c+'88'),borderColor:p,borderWidth:1,borderRadius:6}]},options:bOpts()});}
+            if(this.tropeChart)this.tropeChart.destroy();this.tropeChart=null;const trc=document.getElementById('tropeChart');
+            if(trc&&analysis.hot_tropes?.length){this.tropeChart=new Chart(trc,{type:'bar',data:{labels:analysis.hot_tropes.map(t=>t.name),datasets:[{data:analysis.hot_tropes.map(t=>t.count),backgroundColor:p.map(c=>c+'88'),borderColor:p,borderWidth:1,borderRadius:6}]},options:bOpts()});}
+            if(this.protagonistChart)this.protagonistChart.destroy();this.protagonistChart=null;const pc=document.getElementById('protagonistChart');
+            if(pc&&analysis.hot_protagonists?.length){this.protagonistChart=new Chart(pc,{type:'bar',data:{labels:analysis.hot_protagonists.map(t=>t.name),datasets:[{data:analysis.hot_protagonists.map(t=>t.count),backgroundColor:p.map(c=>c+'88'),borderColor:p,borderWidth:1,borderRadius:6}]},options:bOpts()});}
+        },
+
+        async fetchAiInsight(){
+            this.aiInsightLoading=true;this.aiInsightText='';
+            try{const resp=await fetch('/api/trends/ai-insight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:this.trendSource,rank_type:this.trendRankType})});
+            if(!resp.ok){const d=await resp.json();this.showToast(d.error||'AI 洞察失败');this.aiInsightLoading=false;return;}
+            const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';
+            while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const l of lines){if(l.startsWith('data: ')&&!l.startsWith('event:'))this.aiInsightText+=l.slice(6);}}
+            this.showToast('AI 深度分析完成');}catch(e){console.error(e);this.showToast('AI 洞察失败');}this.aiInsightLoading=false;
+        },
+
+        async fetchAiFeatures(){
+            this.aiFeatureLoading=true;
+            try{
+                const resp=await fetch('/api/trends/ai-features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:this.trendSource,rank_type:this.trendRankType})});
+                if(!resp.ok){const d=await resp.json();this.showToast(d.detail||'AI 分析失败');this.aiFeatureLoading=false;return;}
+                const data=await resp.json();
+                const a=Object.assign({},this.trendData.analysis||{});
+                for(const key of ['hot_tags','hot_tropes','hot_protagonists','hot_plots','hot_moods']){
+                    if(data[key]&&data[key].length)a[key]=data[key];
+                }
+                this.trendData=Object.assign({},this.trendData,{analysis:a});
+                this.$nextTick(()=>this.renderCharts());
+                this.showToast('AI 智能分析完成，图表已更新为 TOP10');
+            }catch(e){console.error(e);this.showToast('AI 分析失败');}
+            this.aiFeatureLoading=false;
+        },
+
+        async fetchJjTrend(){
+            if(!this.jjDeep)return;
+            this.jjTrendLoading=true;this.jjTrendText='';
+            try{
+                const a=this.jjDeep.overall||{};
+                const mb={};
+                for(const[k,v] of Object.entries(this.jjDeep.major_breakdown||{})){
+                    mb[k]={count:v.count,subcategories:(v.subcategories||[]).map(s=>s.name).slice(0,6),tags:(v.analysis?.hot_tags||[]).slice(0,5).map(t=>t.name),tropes:(v.analysis?.hot_tropes||[]).slice(0,5).map(t=>t.name)};
+                }
+                const body={
+                    overall_tags:(a.hot_tags||[]).slice(0,10).map(t=>t.name),
+                    overall_tropes:(a.hot_tropes||[]).slice(0,8).map(t=>t.name),
+                    overall_protagonists:(a.hot_protagonists||[]).slice(0,8).map(t=>t.name),
+                    overall_moods:(a.hot_moods||[]).slice(0,6).map(t=>t.name),
+                    major_summary:mb,
+                };
+                const resp=await fetch('/api/trends/jjwxc-ai-trend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+                if(!resp.ok){const d=await resp.json();this.showToast(d.detail||'AI 趋势分析失败');this.jjTrendLoading=false;return;}
+                const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';
+                while(true){
+                    const{done,value}=await reader.read();if(done)break;
+                    buf+=dec.decode(value,{stream:true});
+                    const lines=buf.split('\n');buf=lines.pop()||'';
+                    for(const l of lines){
+                        if(l.startsWith('data: ')&&!l.includes('[DONE]')){this.jjTrendText+=l.slice(6);}
+                    }
+                }
+            }catch(e){console.error(e);this.showToast('AI 趋势分析失败');}
+            this.jjTrendLoading=false;
+        },
+
+        async fetchCompare(){this.compareLoading=true;try{this.compareData=await(await fetch('/api/trends/compare')).json();this.compareInsights=this.buildCompareInsights();}catch(e){console.error(e);this.showToast('跨平台对比失败');}this.compareLoading=false;},
+        buildCompareInsights(){const ins=[],pl=Object.entries(this.compareData);if(pl.length<2)return ins;ins.push(`各平台热门类型差异：${pl.map(([k,v])=>{const t=v.analysis?.category_distribution?.[0];return v.name+'偏向「'+(t?.name||'未知')+'」'}).join('，')}`);const wc=pl.map(([k,v])=>({name:v.name,wc:v.analysis?.avg_word_count||0})).filter(d=>d.wc>0);if(wc.length>=2){wc.sort((a,b)=>b.wc-a.wc);ins.push(`平均字数：${wc.map(d=>d.name+' '+(d.wc/10000).toFixed(0)+'万字').join(' > ')}`);}const ts=pl.map(([k,v])=>new Set((v.analysis?.hot_tags||[]).slice(0,10).map(t=>t.name)));if(ts.length>=2){let c=ts[0];for(let i=1;i<ts.length;i++)c=new Set([...c].filter(x=>ts[i].has(x)));ins.push(c.size>0?`跨平台共同热门标签：${[...c].slice(0,5).join('、')}`:'各平台热门标签差异较大');}pl.forEach(([k,v])=>{const my=new Set((v.analysis?.hot_tags||[]).slice(0,8).map(t=>t.name));const ot=new Set();pl.filter(([ok])=>ok!==k).forEach(([ok,ov])=>{(ov.analysis?.hot_tags||[]).slice(0,8).forEach(t=>ot.add(t.name))});const u=[...my].filter(t=>!ot.has(t));if(u.length>0)ins.push(`${v.name}特色标签：${u.slice(0,4).join('、')}`)});const trs=pl.map(([k,v])=>({name:v.name,tropes:(v.analysis?.hot_tropes||[]).slice(0,5).map(t=>t.name)})).filter(d=>d.tropes.length>0);if(trs.length>=2){ins.push(`热门梗差异：${trs.map(d=>d.name+'偏好「'+(d.tropes[0]||'')+'」').join('，')}`);let ct=new Set(trs[0].tropes);for(let i=1;i<trs.length;i++)ct=new Set([...ct].filter(x=>trs[i].tropes.includes(x)));if(ct.size>0)ins.push(`跨平台共同流行梗：${[...ct].slice(0,4).join('、')}`);}const ps=pl.map(([k,v])=>({name:v.name,protags:(v.analysis?.hot_protagonists||[]).slice(0,5).map(t=>t.name)})).filter(d=>d.protags.length>0);if(ps.length>=2)ins.push(`热门人设差异：${ps.map(d=>d.name+'热推「'+(d.protags[0]||'')+'」').join('，')}`);return ins;},
+
+        async generateIdea(mode){this.ideaLoading=true;this.ideaMode=mode;this.ideaRawText='';this.ideas=[];try{const url=mode==='cross'?'/api/trends/generate-idea-cross':'/api/trends/generate-idea';const body=mode==='cross'?{}:{source:this.trendSource,rank_type:this.trendRankType};const resp=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!resp.ok){const d=await resp.json();this.showToast(d.error||'灵感生成失败');this.ideaLoading=false;return;}const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const l of lines){if(l.startsWith('data: ')&&!l.startsWith('event:')){const t=l.slice(6);if(t!=='ok')this.ideaRawText+=t;}}}try{let j=this.ideaRawText.trim();j=j.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();j=j.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');const am=j.match(/\[[\s\S]*\]/);if(am)j=am[0];this.ideas=JSON.parse(j);this.showToast(`已生成 ${this.ideas.length} 个创作灵感`);}catch(e){console.error(e);this.showToast('灵感生成完毕但解析失败');}}catch(e){console.error(e);this.showToast('灵感生成失败');}this.ideaLoading=false;},
+
+        useIdeaToWrite(idea){Object.assign(this.writeReq,{title:idea.title||'',protagonist:idea.protagonist||'',world_setting:idea.world_setting||'',key_plots:idea.key_plots||'',outline:idea.outline||'',style:idea.style||'通俗流畅',genre:idea.genre||'',narration:'第三人称'});this.writeExpand={protagonist:true,world_setting:true,key_plots:true,outline:true};this.generatedContent='';this.currentProjectId=null;this.currentTab='writing';this.showToast('灵感已填入写作台');},
+
+        importTagToRecommendation(tagName){const genreItems=this.presetTags.genre?.items||[];const tropeItems=this.presetTags.trope?.items||[];const protItems=this.presetTags.protagonist?.items||[];const plotItems=this.presetTags.plot?.items||[];const moodItems=this.presetTags.mood?.items||[];if(genreItems.includes(tagName)&&!this.taste.genres.includes(tagName)){this.taste.genres.push(tagName);}else if(tropeItems.includes(tagName)&&!this.taste.tropes.includes(tagName)){this.taste.tropes.push(tagName);}else if(protItems.includes(tagName)&&!this.taste.protagonists.includes(tagName)){this.taste.protagonists.push(tagName);}else if(plotItems.includes(tagName)&&!this.taste.plots.includes(tagName)){this.taste.plots.push(tagName);}else if(moodItems.includes(tagName)&&!this.taste.moods.includes(tagName)){this.taste.moods.push(tagName);}else if(!this.taste.custom_keywords.includes(tagName)){this.taste.custom_keywords.push(tagName);}this.showToast(`已将「${tagName}」导入推荐偏好`);},
+
+        importCategoryToRecommendation(category){const genreItems=this.presetTags.genre?.items||[];if(genreItems.includes(category)&&!this.taste.genres.includes(category)){this.taste.genres.push(category);this.showToast(`已将「${category}」导入推荐偏好`);}},
+
+        inspireWritingFromBook(rec){const tags=typeof rec.tags==='string'?JSON.parse(rec.tags||'[]'):(rec.tags||[]);this.writingInspiration={source_book:rec.title||'未知书籍',source_author:rec.author||'',genre:rec.category||'',tags:tags.slice(0,10),description:rec.description||'',suggested_protagonist:`参考《${rec.title||''}》主角设定`,suggested_world:`类似《${rec.title||''}》的世界观`,suggested_plots:tags.slice(0,5).join('、')||'待定'};this.currentTab='writing';this.showToast(`已从《${rec.title}》提取创作灵感`);},
+
+        applyInspirationToWriting(){if(!this.writingInspiration)return;const insp=this.writingInspiration;this.writeReq.title=`我的${insp.genre}小说`;this.writeReq.genre=insp.genre;this.writeReq.protagonist=insp.suggested_protagonist;this.writeReq.world_setting=insp.suggested_world;this.writeReq.key_plots=insp.suggested_plots;this.writeReq.outline=`参考《${insp.source_book}》的创作风格，融入以下元素：${insp.tags.join('、')}`;this.writeExpand={protagonist:true,world_setting:true,key_plots:true,outline:true};this.writingInspiration=null;this.showToast('灵感已应用到写作表单');},
+
+        async generateTrendSuggestion(){
+            const srcs=[];
+            if(this.trendPlatforms.zongheng)srcs.push('zongheng');
+            if(this.trendPlatforms.jjwxc)srcs.push('jjwxc');
+            if(!srcs.length){this.showToast('请至少选择一个平台');return;}
+            this.trendSuggestionLoading=true;this.showTrendPanel=false;
+            try{
+                const resp=await fetch('/api/writing/trend-suggestion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sources:srcs})});
+                if(!resp.ok){const d=await resp.json();this.showToast(d.detail||'生成失败');this.trendSuggestionLoading=false;return;}
+                const reader=resp.body.getReader();const dec=new TextDecoder();let buf='',raw='';
+                while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const l of lines){if(l.startsWith('data: ')){const d=l.slice(6);if(d!=='[DONE]')raw+=d;}}}
+                try{let j=raw.trim();j=j.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim();j=j.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'');const m=j.match(/\{[\s\S]*\}/);if(m)j=m[0];const s=JSON.parse(j);
+                    this.writeReq.title=s.title||'';this.writeReq.genre=s.genre||'';this.writeReq.protagonist=s.protagonist||'';
+                    this.writeReq.world_setting=s.world_setting||'';this.writeReq.key_plots=s.key_plots||'';
+                    this.writeReq.outline=s.outline||'';this.writeReq.style=s.style||'通俗流畅';
+                    this.writeExpand={protagonist:true,world_setting:true,key_plots:true,outline:true};
+                    this.showToast('AI 创作建议已填入');
+                }catch(e){console.error('JSON parse error',e,raw);this.showToast('AI 建议生成完毕但解析失败');}
+            }catch(e){console.error(e);this.showToast('趋势建议生成失败');}
+            this.trendSuggestionLoading=false;
+        },
+
+        formatContent(text){
+            if(!text)return '';
+            const escaped=text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            const lines=escaped.split('\n');
+            return lines.map(line=>{
+                const trimmed=line.trim();
+                if(!trimmed)return '';
+                if(/^第[一二三四五六七八九十百千\d]+[章节卷]/.test(trimmed)||/^[Cc]hapter\s*\d+/i.test(trimmed))return `<p class="chapter-title">${trimmed}</p>`;
+                if(/^[*＊※·—─]{3,}$/.test(trimmed))return '<p class="scene-break">* * *</p>';
+                return `<p>${trimmed}</p>`;
+            }).filter(Boolean).join('');
+        },
+
+        async importBook(){if(!this.importBookTitle.trim())return;this.importLoading=true;this.importResult=null;this.showSimilarBooks=false;try{const resp=await fetch(`/api/recommend/import-book?title=${encodeURIComponent(this.importBookTitle.trim())}`);const d=await resp.json();if(!resp.ok){this.showToast(d.detail||d.error||'导入失败');}else if(d.error){this.showToast(d.error);}else{this.importResult=d;const msg=d.ai_analysis?`AI 已分析《${d.title}》的特征`:`已从《${d.title}》提取偏好`;this.showToast(msg);}}catch(e){console.error(e);this.showToast('导入失败');}this.importLoading=false;},
+        applyImportResult(autoRecommend=false){if(!this.importResult)return;const ir=this.importResult;if(ir.title&&!this.importedBooks.includes(ir.title))this.importedBooks.push(ir.title);for(const[k]of[['genres'],['tropes'],['protagonists'],['plots'],['moods'],['custom_keywords']]){for(const item of(ir[k]||[])){if(!this.taste[k].includes(item))this.taste[k].push(item);}}if(autoRecommend){this.showToast('已合并偏好，正在推荐...');this.saveTasteAndRecommend();}else{this.showToast('已合并到当前偏好');}},
+        applySimilarAsRecommendations(){if(!this.importResult?.similar_books?.length)return;this.showSimilarBooks=!this.showSimilarBooks;},
+        async loadPresetTags(){try{this.presetTags=await(await fetch('/api/recommend/preset-tags')).json();}catch(e){console.error(e);}},
+        async loadTaste(){try{const d=await(await fetch('/api/recommend/taste')).json();if(d?.genres)this.taste={genres:d.genres||[],tropes:d.tropes||[],protagonists:d.protagonists||[],plots:d.plots||[],moods:d.moods||[],custom_keywords:d.custom_keywords||[],free_text:d.free_text||''};}catch(e){console.error(e);}},
+        toggleTasteTag(g,item){if(!this.taste[g])this.taste[g]=[];const i=this.taste[g].indexOf(item);i>=0?this.taste[g].splice(i,1):this.taste[g].push(item);},
+        addCustomKeyword(e){const v=e.target.value.trim();if(v&&!this.taste.custom_keywords.includes(v))this.taste.custom_keywords.push(v);e.target.value='';},
+        async clearTaste(){if(!confirm('确定要清除所有偏好画像吗？'))return;try{await fetch('/api/recommend/taste',{method:'DELETE'});this.taste={genres:[],tropes:[],protagonists:[],plots:[],moods:[],custom_keywords:[],free_text:''};this.recommendations=[];this.importResult=null;this.importedBooks=[];this.showToast('偏好画像已清除');}catch(e){console.error(e);this.showToast('清除失败');}},
+        async saveTasteAndRecommend(){this.recLoading=true;try{await fetch('/api/recommend/taste',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(this.taste)});const excludeParam=this.importedBooks.length?`&exclude=${encodeURIComponent(this.importedBooks.join(','))}`:'';this.recommendations=await(await fetch(`/api/recommend/suggestions?limit=12${excludeParam}`)).json();this.showToast(this.recommendations.length?`找到 ${this.recommendations.length} 本匹配好书`:'暂无匹配结果');}catch(e){console.error(e);this.showToast('推荐失败');}this.recLoading=false;},
+        quickAddPreference(item){if(item.category&&!this.taste.genres.includes(item.category))this.taste.genres.push(item.category);for(const t of(item.tags||[])){if(!this.taste.custom_keywords.includes(t))this.taste.custom_keywords.push(t);}this.showToast(`已将「${item.title}」的标签加入偏好`);},
+
+        async startWriting(){
+            if(!this.hasWriteInput){this.showToast('请至少填写一项创作素材');return;}
+            this.writeLoading=true;this.generatedContent='';this.currentProjectId=null;this.showContinueInput=false;
+            try{const resp=await fetch('/api/writing/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(this.writeReq)});
+            if(!resp.ok){const d=await resp.json();this.showToast(d.error||'创作失败');this.writeLoading=false;return;}
+            const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';
+            while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const l of lines){if(l.startsWith('event: done')){const dataLine=lines[lines.indexOf(l)+1];/* project id from done event */}else if(l.startsWith('data: '))this.generatedContent+=l.slice(6);}}
+            await this.loadProjects();
+            if(this.writingProjects.length)this.currentProjectId=this.writingProjects[0].id;
+            this.showToast('创作完成！');}catch(e){console.error(e);this.showToast('创作失败');}this.writeLoading=false;
+        },
+
+        async continueWriting(){
+            if(!this.currentProjectId){this.showToast('请先生成一篇内容');return;}
+            this.writeLoading=true;
+            try{const resp=await fetch('/api/writing/generate-chapter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_id:this.currentProjectId,narration:this.writeReq.narration,chapter_info:this.continueChapterInfo,temperature:this.writeReq.temperature,max_tokens:this.writeReq.max_tokens})});
+            if(!resp.ok){const d=await resp.json();this.showToast(d.error||'续写失败');this.writeLoading=false;return;}
+            const reader=resp.body.getReader();const dec=new TextDecoder();let buf='';
+            this.generatedContent+='\n\n';
+            while(true){const{done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop()||'';for(const l of lines){if(l.startsWith('data: ')&&!l.startsWith('event:'))this.generatedContent+=l.slice(6);}}
+            this.continueChapterInfo='';this.showContinueInput=false;
+            await this.loadProjects();this.showToast('续写完成！');}catch(e){console.error(e);this.showToast('续写失败');}this.writeLoading=false;
+        },
+
+        async loadProjects(){try{this.writingProjects=await(await fetch('/api/writing/projects')).json();}catch(e){console.error(e);}},
+        loadProject(proj){Object.assign(this.writeReq,{title:proj.title,outline:proj.outline||'',protagonist:proj.protagonist||'',world_setting:proj.world_setting||'',key_plots:proj.key_plots||'',style:proj.style||'通俗流畅',genre:proj.genre||'',narration:proj.narration||'第三人称'});this.writeExpand={protagonist:true,world_setting:true,key_plots:true,outline:true};this.generatedContent=proj.generated_content||'';this.currentProjectId=proj.id;this.showContinueInput=false;},
+        copyContent(){navigator.clipboard.writeText(this.generatedContent);this.showToast('已复制到剪贴板');},
+    };
+}
+</script>
+</body>
+</html>
